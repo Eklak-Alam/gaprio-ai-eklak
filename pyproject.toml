@@ -1,0 +1,30 @@
+[project]
+name = "gaprio-ai"
+version = "2.0.0"
+description = "Gaprio AI: Ask (cited answers + drafted actions) and Proactive (event → approval card) over Corsair, Neo4j and Weaviate"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+
+[tool.ruff]
+line-length = 140
+target-version = "py311"
+extend-exclude = [".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "ASYNC", "S", "SIM", "RUF"]
+ignore = ["S101", "S105", "S106", "S311", "RUF001", "RUF002", "RUF003", "SIM105", "SIM102", "ASYNC109", "B008", "S110", "S112", "E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "RUF012"]
+
+[tool.mypy]
+python_version = "3.11"
+ignore_missing_imports = true
+warn_unused_ignores = false
+check_untyped_defs = true
+exclude = ["[.]venv/", "tests/"]

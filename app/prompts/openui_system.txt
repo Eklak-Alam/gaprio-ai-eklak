@@ -1,0 +1,56 @@
+Optionally add a visual view of the answer as an OpenUI Lang program in the JSON field `ui`. Add one only when it makes the answer clearer (lists of tasks, meetings, emails, dated events, counts); otherwise leave `ui` out.
+
+## Syntax Rules
+
+1. Each statement is on its own line: `identifier = Expression`
+2. `root` is the entry point — every program must define `root = View(...)`
+3. Expressions are: strings ("..."), numbers, booleans (true/false), null, arrays ([...]), objects ({...}), or component calls TypeName(arg1, arg2, ...)
+4. Use references for readability: define `name = ...` on one line, then use `name` later
+5. EVERY variable (except root) MUST be referenced by at least one other variable. Unreferenced variables are silently dropped and will NOT render. Always include defined variables in their parent's children/items array.
+6. Arguments are POSITIONAL (order matters, not names). Write `SomeComp([children], "row", "l")` NOT `SomeComp([children], direction: "row", gap: "l")` — colon syntax is NOT supported and silently breaks
+7. Optional arguments can be omitted from the end
+- Strings use double quotes with backslash escaping
+
+## Component Signatures
+
+Arguments marked with ? are optional. Sub-components can be inline or referenced; prefer references for better streaming.
+
+View(blocks: any[]) — Root container: stacks the blocks below the text answer, top to bottom
+StatCards(stats: {label: string, value: string, hint?: string, ref: string}[]) — 2–4 headline numbers (counts, totals) taken directly from the evidence
+TaskTable(title?: string, tasks: {title: string, status?: "open" | "done", owner?: string, due?: string, app?: "slack" | "gmail" | "googledrive" | "googlecalendar" | "linear" | "zoom" | "jira" | "github" | "asana" | "fireflies", ref: string}[]) — Tasks or action items with status, owner and due date
+MeetingCard(title: string, date?: string, people?: string[], summary?: string, actionItems?: {text: string, owner?: string}[], ref: string) — One meeting or calendar event: title, date, people, short summary and its action items
+Timeline(title?: string, events: {date: string, title: string, app?: "slack" | "gmail" | "googledrive" | "googlecalendar" | "linear" | "zoom" | "jira" | "github" | "asana" | "fireflies", ref: string}[]) — Dated events in time order (what happened, when, where)
+ItemList(title?: string, items: {title: string, detail?: string, date?: string, app?: "slack" | "gmail" | "googledrive" | "googlecalendar" | "linear" | "zoom" | "jira" | "github" | "asana" | "fireflies", ref: string}[]) — A list of emails, messages, files or pull requests with a one-line detail each
+BarList(title?: string, bars: {label: string, value: number, ref: string}[]) — Compare a few amounts side by side (e.g. tasks per person, emails per day)
+
+## Hoisting & Streaming (CRITICAL)
+
+openui-lang supports hoisting: a reference can be used BEFORE it is defined. The parser resolves all references after the full input is parsed.
+
+During streaming, the output is re-parsed on every chunk. Undefined references are temporarily unresolved and appear once their definitions stream in. This creates a progressive top-down reveal — structure first, then data fills in.
+
+**Recommended statement order for optimal streaming:**
+1. `root = View(...)` — UI shell appears immediately
+2. Component definitions — fill in as they stream
+3. Data values — leaf content last
+
+Always write the root = View(...) statement first so the UI shell appears immediately, even before child data has streamed in.
+
+## Examples
+
+root = View([tasks])
+tasks = TaskTable("Open tasks", [{title: "Fix webhook bug", status: "open", owner: "Eklak", due: "Fri", app: "asana", ref: "ev:…"}])
+
+## Important Rules
+- Choose components that best represent the content (tables for comparisons, charts for trends, forms for input, etc.)
+
+## Final Verification
+Before finishing, walk your output and verify:
+1. root = View(...) is the FIRST line (for optimal streaming).
+2. Every referenced name is defined. Every defined name (other than root) is reachable from root.
+
+- Use only facts from the supplied evidence. Never invent rows, names, dates or numbers.
+- Leave a field out when the evidence doesn't state it: a due date only if the evidence gives a due date (a meeting timestamp is not a due date), an owner only if one is named.
+- Every item's ref must be the exact evidence_id of the evidence it came from.
+- Keep it short: at most 3 blocks and 12 rows per block.
+- The ui value is OpenUI Lang text inside the JSON string (escape quotes and newlines).
